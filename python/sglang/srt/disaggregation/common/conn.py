@@ -42,13 +42,10 @@ from sglang.srt.disaggregation.common.bootstrap import (
     BootstrapNotification,
     DeferredBootstrap,
 )
-from sglang.srt.disaggregation.common.dcp.plan import (
+from sglang.srt.disaggregation.common.dcp_topology import (
     DcpRankMapping,
-    DCPTokenTransferPlan,
     DcpTopology,
     PeerRoles,
-    build_dcp_token_transfer_plan,
-    dcp_pack_windows,
     tp_head_owners,
 )
 from sglang.srt.disaggregation.common.header import (
@@ -89,7 +86,10 @@ from sglang.srt.disaggregation.common.negotiation import (
 )
 from sglang.srt.disaggregation.common.utils import (
     AuxDataCodec,
+    DCPTokenTransferPlan,
     TransferKVChunk,
+    build_dcp_token_transfer_plan,
+    dcp_pack_windows,
 )
 from sglang.srt.disaggregation.mode import DisaggregationMode
 from sglang.srt.disaggregation.pp_consensus_store import PPConsensusStore
@@ -888,7 +888,7 @@ class CommonKVManager(BaseKVManager):
             return
         if not self.kv_args.kv_item_lens:
             return
-        from sglang.srt.disaggregation.common.dcp.pack import init_dcp_pack_buffers
+        from sglang.srt.disaggregation.common.dcp_pack import init_dcp_pack_buffers
 
         max_tokens = max_prefill_buffer_tokens() or get_schedule().max_prefill_tokens
         max_tokens = ceil_align(max_tokens, self.kv_args.page_size * self.dcp_size)
