@@ -220,7 +220,12 @@ class DwdpManager:
 
     @staticmethod
     def _collect_moe_layers(model: nn.Module) -> List[Tuple[int, FusedMoE]]:
-        decoder = model.model if hasattr(model, "model") else model
+        # Kimi's conditional-generation wrapper exposes a language model whose
+        # own .model holds the decoder layers. Preserve the plain decoder path.
+        language_model = getattr(model, "language_model", None)
+        if language_model is not None:
+            model = language_model
+        decoder = getattr(model, "model", model)
         moe_layers = []
         for layer_idx, layer in enumerate(decoder.layers):
             experts = next(
