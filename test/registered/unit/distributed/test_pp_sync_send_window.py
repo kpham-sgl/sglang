@@ -1,6 +1,7 @@
 """Unit tests for srt/distributed/pp_sync_window."""
 
 import os
+import queue
 import tempfile
 import time
 import unittest
@@ -247,6 +248,27 @@ class TestPPReceiveAhead(CustomTestCase):
         self.assertEqual(len(calls), 2)
         with self.assertRaises(RuntimeError):
             receiver.pop()
+
+    def test_a_pop_waits_no_longer_than_its_timeout(self):
+        """A sender that is alive but sends nothing: the pop raises and names the
+        channel; the receive stays posted, and a message in time is returned."""
+        messages = queue.Queue()
+        receiver = PPReceiveAhead(
+            recv_one=messages.get,
+            depth=1,
+            name="t-recv-stalled",
+            pop_timeout=timedelta(seconds=0.5),
+        )
+        messages.put("in time")
+        self.assertEqual(receiver.pop(), "in time")
+        started = time.monotonic()
+        with self.assertRaises(TimeoutError) as ctx:
+            receiver.pop()
+        self.assertGreaterEqual(time.monotonic() - started, 0.5)
+        self.assertIn("t-recv-stalled", str(ctx.exception))
+        messages.put("late")
+        self.assertEqual(receiver.pop(), "late")
+        receiver.close()
 
 
 def _receive_ahead_worker(rank, store_path, rounds):

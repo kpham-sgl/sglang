@@ -257,6 +257,8 @@ class _LoopStage(mock.Mock):
     """A stage in the PD prefill loop: the launch and the output exchange are the
     real ones, every other step is a no-op."""
 
+    _pp_host_send_window = None
+    _pp_decouple_host_enabled = SchedulerPPMixin._pp_decouple_host_enabled
     event_loop_pp_disagg_prefill = SchedulerPPMixin.event_loop_pp_disagg_prefill
     _pp_launch_batch = SchedulerPPMixin._pp_launch_batch
     _pp_commit_send_output_work_and_preprocess_output_tensors = (
@@ -337,7 +339,7 @@ def _run_loop(is_last_rank, kv_writes, hf_config=None):
         mock.patch(
             "torch.distributed.all_gather_object",
             side_effect=lambda votes, vote, group: votes.__setitem__(
-                slice(None), [(False, True)] * 2
+                slice(None), [(False, True, False)] * 2
             ),
         ),
         mock.patch.object(
@@ -555,10 +557,10 @@ class TestLocalResult(CustomTestCase):
                     stage.increment_scheduler_iterations.side_effect = StopIteration
 
                     def gather(gathered, vote, *, group):
-                        self.assertEqual(vote, (not local_vote, local_vote))
+                        self.assertEqual(vote, (not local_vote, local_vote, False))
                         self.assertIs(group, stage.pp_group.cpu_group)
                         self.assertEqual(gathered, [None, None])
-                        gathered[:] = [(not local, local) for local in votes]
+                        gathered[:] = [(not local, local, False) for local in votes]
 
                     with (
                         mock.patch.object(
